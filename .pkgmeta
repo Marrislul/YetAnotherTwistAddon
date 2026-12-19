@@ -1,0 +1,5 @@
+package-as: YetAnotherTwistAddon
+manual-changelog: CHANGELOG.txt
+
+ignore:
+  - Promo

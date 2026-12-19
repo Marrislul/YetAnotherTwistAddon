@@ -1,0 +1,16 @@
+## Interface: 16001
+## Title: Yet Another Twist Addon
+## Notes: Tells Retribution Paladins which seal comes next, with rotations per weapon speed, a swing timer and the judgements on your target.
+## Author: Marris
+## Version: @project-version@
+## IconTexture: Interface\Icons\Ability_Warrior_InnerRage
+## SavedVariables: YetAnotherTwistAddonDB
+## OptionalDeps: Ace3
+
+embeds.xml
+Data.lua
+Rotations.lua
+YetAnotherTwistAddon.lua
+Display.lua
+SpeedBar.lua
+Options.lua
