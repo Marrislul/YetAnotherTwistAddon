@@ -1,3 +1,4 @@
-0.0.1
+0.0.2
 
-- First version.
+- The swing bar now starts anew when you swap to a weapon with the same speed.
+- After a parry late in your swing, the swing bar no longer fills up too early.

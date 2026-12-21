@@ -23,8 +23,8 @@ local JUDGE_COOLDOWN = 8
 local JUDGE_SHORTEST, JUDGE_LONGEST = 5, 11
 -- How long the swap waits for a Judgement that is ready but isn't used.
 local JUDGE_PATIENCE = 3
--- The game reports a parry about this long after it happened.
-local PARRY_DELAY = 0.6
+-- The game reports a parry 0.4 to 0.65 seconds after it happened.
+local PARRY_DELAY, PARRY_DELAY_LONG = 0.5, 0.6
 
 local UPDATE_INTERVAL = 0.05
 
@@ -64,6 +64,7 @@ local state = {
 ns.state = state
 
 local refreshPending, sealDirty = false, true
+local weaponChanged = false -- another weapon in the main hand, maybe one with the same speed
 local casting -- the last cast with a cast time
 
 -------------------------------------------------------------------------------
@@ -76,13 +77,16 @@ local function StartSwing(duration)
     state.nextSwing = GetTime() + duration
 end
 
--- If you parry, your next hit comes sooner, by 40% of a swing.
+-- If you parry, your next hit comes sooner, by 40% of a swing. At least 20% are left after that,
+-- and with less than 20% left nothing changes.
 local function OnParry()
     local now = GetTime()
     local began = state.nextSwing - state.swingTime
     -- reported right after a swing: it belonged to the one before
-    if now - began < PARRY_DELAY then return end
-    state.nextSwing = math.max(now, state.nextSwing - 0.4 * state.swingTime)
+    if now - began < PARRY_DELAY_LONG then return end
+    local earliest = now - PARRY_DELAY + 0.2 * state.swingTime
+    local sooner = math.max(state.nextSwing - 0.4 * state.swingTime, earliest)
+    state.nextSwing = math.max(now, math.min(state.nextSwing, sooner))
 end
 
 -- Your own spells with a cast time start the swing anew once they are done. Instant ones don't,
@@ -94,9 +98,10 @@ local function OnCastFinished(spellID)
     end
 end
 
--- Another weapon does that too. The haste stays the same.
+-- Another weapon does that too, also one with the same speed. The haste stays the same.
 local function SetWeaponSpeed(speed)
-    if speed == state.speed then return end
+    if speed == state.speed and not weaponChanged then return end
+    weaponChanged = false
     local duration = state.speed and state.swingTime * speed / state.speed or speed / 10
     if state.speed and UnitAffectingCombat("player") then
         StartSwing(duration)
@@ -385,6 +390,7 @@ local function OnEvent(_, event, ...)
     elseif event == "PLAYER_REGEN_DISABLED" then
         Tick() -- last chance to read the seal
     else
+        if event == "PLAYER_EQUIPMENT_CHANGED" and ... == INVSLOT_MAINHAND then weaponChanged = true end
         refreshPending = true
         sealDirty = true
     end
